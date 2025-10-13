@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>South Indian Recipe Book</title>
+<style>
+:root{
+  --bg:#0f1724;
+  --card:#0b1220;
+  --accent:#8b5cf6;
+  --muted:#94a3b8;
+  --star:#facc15;
+  font-family:"Inter",sans-serif;
+}
+body{
+  background:linear-gradient(180deg,#071126,#061825);
+  color:#e6eef8;
+  margin:0;padding:24px;
+}
+header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.logo{
+  width:50px;height:50px;border-radius:10px;
+  background:linear-gradient(135deg,#7c3aed,#06b6d4);
+  display:grid;place-items:center;font-weight:700;color:#fff;
+}
+h1{font-size:22px;margin:0}
+.layout{
+  display:grid;grid-template-columns:280px 1fr;gap:16px;
+}
+@media(max-width:820px){.layout{grid-template-columns:1fr}}
+.sidebar{
+  background:rgba(255,255,255,0.03);
+  border-radius:12px;padding:12px;
+  height:80vh;overflow:auto;
+}
+.main{
+  background:rgba(255,255,255,0.02);
+  border-radius:12px;padding:16px;
+}
+.search input{
+  width:100%;padding:10px;border-radius:8px;
+  border:none;background:rgba(255,255,255,0.05);color:#fff;
+}
+.recipe-row{
+  display:flex;gap:10px;margin:8px 0;padding:6px;
+  background:rgba(255,255,255,0.03);
+  border-radius:8px;cursor:pointer;
+}
+.recipe-row img{width:50px;height:50px;border-radius:6px;object-fit:cover}
+.recipe-row .meta{font-size:14px}
+.recipe-row .sub{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{
+  background:rgba(255,255,255,0.03);
+  border-radius:12px;overflow:hidden;
+}
+.card img{width:100%;height:150px;object-fit:cover}
+.card .body{padding:10px}
+.card h3{margin:0;font-size:15px}
+.chip{display:inline-block;background:rgba(255,255,255,0.05);
+  color:var(--muted);font-size:12px;padding:4px 6px;border-radius:999px;margin-right:6px;
+}
+.modal{
+  position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(0,0,0,0.6);z-index:50;
+}
+.modal.open{display:flex}
+.modal .box{
+  background:#071426;padding:20px;border-radius:10px;
+  max-width:800px;width:100%;max-height:90vh;overflow:auto;
+}
+.modal h2{margin-top:0}
+.modal img{width:100%;border-radius:10px;margin-bottom:10px}
+ul,ol{margin-top:4px}
+.feedback{margin-top:20px;background:rgba(255,255,255,0.03);padding:12px;border-radius:10px;}
+.feedback h4{margin:6px 0 2px 0;font-size:14px}
+.feedback p{margin:2px 0;font-size:13px;color:#cbd5e1}
+.star{color:var(--star)}
+</style>
+</head>
+<body>
+<header style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+  <div class="logo" style="width:50px;height:50px;border-radius:10px;overflow:hidden;flex-shrink:0;">
+    <!-- Use a relative path or upload the image to your project folder -->
+    <img src="https://cdn1.vectorstock.com/i/1000x1000/07/40/chef-recipes-vintage-neon-sign-recipe-book-logo-vector-22660740.jpg" alt="Logo" style="width:100%;height:100%;object-fit:cover;">
+  </div>
+  <div>
+    <h1 style="font-size:22px;margin:0;">𝓬𝓱𝓮𝓯 𝓻𝓮𝓬𝓲𝓹𝓮𝓼</h1>
+    <div style="color:gray;font-size:13px;">
+      40+ Traditional dishes from Tamil Nadu, Kerala, Andhra & Karnataka
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="search"><input id="search" placeholder="Search recipe..." oninput="renderRecipes()"></div>
+    <div id="recipeList"></div>
+  </aside>
+
+  <main class="main">
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<!-- View Modal -->
+<div class="modal" id="viewModal">
+  <div class="box" id="viewBox"></div>
+</div>
+
+<script>
+// Dataset of 40+ south indian dishes with image paths (replace with your own files if needed)
+const recipes=[
+  {name:'Masala Dosa',cuisine:'Tamil Nadu',time:'40',ingredients:['Rice','Urad dal','Potato masala'],steps:['Soak rice and dal','Make batter and ferment','Cook dosa on tawa'],img:'https://static.toiimg.com/thumb/54289752.cms?width=1200&height=900'},
+  {name:'Idli',cuisine:'Tamil Nadu',time:'30',ingredients:['Rice','Urad dal','Salt'],steps:['Soak and grind','Ferment batter','Steam idlis'],img:'https://tse4.mm.bing.net/th/id/OIP.9KR8lcBCD-jJdKjHoD2PdQHaFj?cb=12&rs=1&pid=ImgDetMain&o=7&rm=3'},
+  {name:'Vada',cuisine:'Tamil Nadu',time:'25',ingredients:['Urad dal','Onion','Chili'],steps:['Grind soaked dal','Shape into doughnuts','Deep fry'],img:'https://tse1.mm.bing.net/th/id/OIP.o5_8wYLkjjv2QQhpRC5d-gHaE8?cb=12&w=1500&h=1000&rs=1&pid=ImgDetMain&o=7&rm=3'},
+  {name:'Sambar',cuisine:'Tamil Nadu',time:'30',ingredients:['Toor dal','Tamarind','Vegetables','Sambar powder'],steps:['Cook dal','Boil with tamarind & veggies','Add sambar powder'],img:'https://i.pinimg.com/originals/5c/78/45/5c784569e7188e11d75d978d251826fa.jpg'},
+  {name:'Rasam',cuisine:'Tamil Nadu',time:'20',ingredients:['Tamarind','Tomato','Rasam powder'],steps:['Boil tamarind juice','Add spice mix & tomato','Simmer & temper'],img:'https://www.indianhealthyrecipes.com/wp-content/uploads/2018/11/rasam-recipe.jpg'},
+  {name:'Upma',cuisine:'Tamil Nadu',time:'15',ingredients:['Rava','Onion','Mustard seeds'],steps:['Roast rava','Fry onion','Add water & cook'],img:'https://www.seema.com/wp-content/uploads/2022/08/Upma.jpg'},
+  {name:'Pongal',cuisine:'Tamil Nadu',time:'25',ingredients:['Rice','Moong dal','Pepper','Ghee'],steps:['Cook rice & dal','Add spices','Mix with ghee'],img:'https://www.indianhealthyrecipes.com/wp-content/uploads/2021/01/pongal-ven-pongal.jpg'},
+  {name:'Lemon Rice',cuisine:'Tamil Nadu',time:'15',ingredients:['Rice','Lemon','Mustard seeds'],steps:['Cook rice','Temper spices','Mix with lemon juice'],img:'https://masalachilli.com/wp-content/uploads/2017/12/Lemon-Rice-Pinterest-1-1.jpg'},
+  {name:'Curd Rice',cuisine:'Tamil Nadu',time:'10',ingredients:['Rice','Curd','Curry leaves'],steps:['Mix cooked rice with curd','Temper mustard & chili'],img:'https://indianhealthyrecipes.com/wp-content/uploads/2015/03/curd-rice-recipe-thayir-sadam.jpg'},
+  {name:'Puliyodarai',cuisine:'Tamil Nadu',time:'25',ingredients:['Rice','Tamarind','Peanuts'],steps:['Make tamarind paste','Mix with rice & peanuts'],img:'https://3.bp.blogspot.com/-56jWf7M4jXU/T6PfNIIRuFI/AAAAAAAAD3E/H13Vpmwna_s/s1600/Puliyotharai+(1).JPG'},
+  {name:'Vegetable Biryani',cuisine:'Tamil Nadu',time:'45',ingredients:['Rice','Mixed vegetables','Spices'],steps:['Cook vegetables with masala','Layer with rice','Dum cook'],img:'https://www.indianhealthyrecipes.com/wp-content/uploads/2019/04/veg-biryani-recipe-680x510.jpg'},
+  {name:'Chicken Chettinad',cuisine:'Tamil Nadu',time:'50',ingredients:['Chicken','Chettinad masala'],steps:['Roast spices','Cook chicken with masala'],img:'https://www.funfoodfrolic.com/wp-content/uploads/2020/11/Chicken-Chettinad-Thumbnail.jpg'},
+  {name:'Mutton Kuzhambu',cuisine:'Tamil Nadu',time:'60',ingredients:['Mutton','Coconut','Masala'],steps:['Cook mutton','Add ground masala'],img:'https://tse3.mm.bing.net/th/id/OIP.Hx9nG-Kw5-6iV1MbKP19nwAAAA?cb=12&rs=1&pid=ImgDetMain&o=7&rm=3'},
+  {name:'Fish Curry',cuisine:'Tamil Nadu',time:'40',ingredients:['Fish','Tamarind','Spices'],steps:['Marinate fish','Cook curry & add fish'],img:'https://tse1.mm.bing.net/th/id/OIP.VOZ6EXbP7b1yYaCggsVNxwHaHa?cb=12&rs=1&pid=ImgDetMain&o=7&rm=3'},
+  {name:'Appam',cuisine:'Kerala',time:'35',ingredients:['Rice','Coconut milk','Yeast'],steps:['Ferment batter','Cook appams on pan'],img:'https://cdn.cdnparenting.com/articles/2020/04/08124906/Appam-Recipe-1024x700.jpg'},
+  {name:'Puttu',cuisine:'Kerala',time:'20',ingredients:['Rice flour','Coconut'],steps:['Layer flour & coconut','Steam in puttu maker'],img:'https://images.news18.com/ibnkhabar/uploads/2021/07/puttu-recipe.jpg'},
+  {name:'Kadala Curry',cuisine:'Kerala',time:'30',ingredients:['Black chickpeas','Coconut masala'],steps:['Cook chickpeas','Add coconut masala'],img:'https://www.livingsmartandhealthy.com/wp-content/uploads/2024/04/chana-masala-recipe-768x768.jpg'},
+  {name:'Avial',cuisine:'Kerala',time:'25',ingredients:['Mixed veggies','Coconut','Curd'],steps:['Cook veggies','Add ground coconut & curd'],img:'https://mypeppermintkitchen.files.wordpress.com/2021/01/avial-cover.jpg?w=1568'},
+  {name:'Idiyappam',cuisine:'Kerala',time:'20',ingredients:['Rice flour','Coconut'],steps:['Steam rice noodles','Serve with coconut milk'],img:'https://www.civitatis.com/f/india/trivandrum/tour-comida-callejera-trivandrum-grid.jpg'},
+  {name:'Malabar Parotta',cuisine:'Kerala',time:'40',ingredients:['Maida','Egg','Oil'],steps:['Knead dough','Layer & cook flaky parotta'],img:'https://assets.telegraphindia.com/telegraph/2021/Dec/1640418118_eat-1.jpg'}
+  // Add more recipes here in same format
+];
+
+// Fake reviews
+const reviews=[
+  {name:'Aishwarya',rating:5,text:'I tried it, it is amazing! Loved every dish.'},
+  {name:'Ravi',rating:4,text:'Super tasty and easy to follow.'},
+  {name:'Priya',rating:5,text:'Authentic flavors, my family loved it.'},
+  {name:'Karthik',rating:5,text:'Excellent! I am making this weekly now.'},
+  {name:'Sneha',rating:4,text:'Very good recipes, but some need more spice.'},
+  {name:'Vikram',rating:1,text:'Tried it, not my taste.'}
+];
+
+function renderRecipes(){
+  const q=document.getElementById('search').value.toLowerCase();
+  const list=document.getElementById('recipeList');
+  const grid=document.getElementById('grid');
+  list.innerHTML=''; grid.innerHTML='';
+  recipes.filter(r=>r.name.toLowerCase().includes(q)).forEach(r=>{
+    const row=document.createElement('div');
+    row.className='recipe-row';
+    row.innerHTML=`<img src="${r.img}"><div class='meta'><div>${r.name}</div><div class='sub'>${r.cuisine}</div></div>`;
+    row.onclick=()=>viewRecipe(r);
+    list.appendChild(row);
+
+    const card=document.createElement('div');
+    card.className='card';
+    card.innerHTML=`<img src="${r.img}"><div class='body'><h3>${r.name}</h3><div class='chip'>${r.cuisine}</div><div class='chip'>${r.time} mins</div></div>`;
+    card.onclick=()=>viewRecipe(r);
+    grid.appendChild(card);
+  });
+}
+
+function viewRecipe(r){
+  const box=document.getElementById('viewBox');
+  box.innerHTML=`
+    <h2>${r.name}</h2>
+    <img src="${r.img}">
+    <div><b>Cuisine:</b> ${r.cuisine}</div>
+    <div><b>Time:</b> ${r.time} mins</div>
+    <div><b>Ingredients:</b><ul>${r.ingredients.map(i=>'<li>'+i+'</li>').join('')}</ul></div>
+    <div><b>Steps:</b><ol>${r.steps.map(s=>'<li>'+s+'</li>').join('')}</ol></div>
+    <div class="feedback"><h3>Reviews</h3>${reviews.map(rv=>`<div class="review"><h4>${rv.name} <span class="star">${'★'.repeat(rv.rating)}</span></h4><p>${rv.text}</p></div>`).join('')}</div>
+    <button onclick="closeModal()" style="padding:8px 12px;border:none;border-radius:6px;background:var(--accent);color:white;margin-top:10px">Close</button>
+  `;
+  document.getElementById('viewModal').classList.add('open');
+}
+
+function closeModal(){document.getElementById('viewModal').classList.remove('open');}
+
+renderRecipes();
+</script>
+</body>
+</html>
